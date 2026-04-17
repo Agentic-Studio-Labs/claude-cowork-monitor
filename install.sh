@@ -4,7 +4,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_SRC="$SCRIPT_DIR/plugins/claude-cowork.5m.sh"
+PROMPTS_SRC="$SCRIPT_DIR/prompts"
 PLUGIN_DIR="${PLUGIN_DIR:-$HOME/Library/Application Support/SwiftBar/Plugins}"
+PROMPTS_DIR="${PROMPTS_DIR:-$HOME/.claude-cowork-monitor/prompts}"
 
 if [ ! -f "$PLUGIN_SRC" ]; then
   echo "Error: plugin not found at $PLUGIN_SRC" >&2
@@ -15,7 +17,13 @@ mkdir -p "$PLUGIN_DIR"
 cp "$PLUGIN_SRC" "$PLUGIN_DIR/"
 chmod +x "$PLUGIN_DIR/claude-cowork.5m.sh"
 
-echo "✓ Installed plugin to: $PLUGIN_DIR/claude-cowork.5m.sh"
+mkdir -p "$PROMPTS_DIR"
+if [ -d "$PROMPTS_SRC" ]; then
+  cp "$PROMPTS_SRC"/*.txt "$PROMPTS_DIR/" 2>/dev/null || true
+fi
+
+echo "✓ Installed plugin to:  $PLUGIN_DIR/claude-cowork.5m.sh"
+echo "✓ Installed prompts to: $PROMPTS_DIR/"
 
 # Nudge SwiftBar to refresh if running
 if pgrep -x SwiftBar >/dev/null 2>&1; then

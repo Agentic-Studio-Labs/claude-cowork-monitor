@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.2 — 2026-04-17
+
+- Move clipboard prompts into plain text files under `prompts/`, installed to
+  `~/.claude-cowork-monitor/prompts/`. Plugin now `cat`s them to `pbcopy`
+  instead of embedding them in nested shell escape sequences. Fixes a bug
+  where `tail -10\n` was being mangled into `tail -10n` by the multi-layer
+  quoting, causing `tail: illegal option -- -10n` when the prompt was run.
+- `install.sh` now also copies prompt files.
+- Use `tail -n 10` / `head -n 20` and `-prune -print` for clarity /
+  portability (no behavioural change on GNU find, more correct on BSD find).
+
 ## v0.1.1 — 2026-04-17
 
 - Split the single clipboard prompt into two context-aware variants:
