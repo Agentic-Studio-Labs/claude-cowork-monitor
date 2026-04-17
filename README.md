@@ -57,7 +57,7 @@ App Caches
 ### Quick install
 
 ```bash
-git clone https://github.com/<your-username>/claude-cowork-monitor.git
+git clone https://github.com/Agentic-Studio-Labs/claude-cowork-monitor.git
 cd claude-cowork-monitor
 ./install.sh
 ```
