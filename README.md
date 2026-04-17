@@ -1,6 +1,6 @@
 # claude-cowork-monitor
 
-A SwiftBar plugin that puts a Claude Desktop / Cowork disk-usage indicator in your macOS menu bar, with one-click actions to clean caches or reset a wedged Cowork VM.
+A lightweight, read-only SwiftBar plugin that puts a Claude Desktop / Cowork disk-usage indicator in your macOS menu bar.
 
 Claude Cowork runs your workspace inside a lightweight VM backed by a disk image at `~/Library/Application Support/Claude/vm_bundles/claudevm.bundle/`. When that image fills up, Cowork can get stuck — bash inside the VM can't even spawn, because `mkdir /tmp/xxx` fails — and you get the cryptic:
 
@@ -11,23 +11,24 @@ Claude Desktop doesn't currently expose a gauge or early warning. This plugin fi
 ## Features
 
 - **Menu bar indicator** — color-coded workspace fill (🟢 / 🟡 / 🔴) with live size
-- **Dropdown details** — rootfs vs. sessiondata image sizes, host disk free, Electron cache sizes, app running/stopped status, VM creation date
-- **One-click actions:**
-  - Copy a **Cowork-VM** disk-check prompt (Linux commands, paste into an active Cowork workspace)
-  - Copy a **macOS Terminal** disk-check prompt (local commands, macOS-safe paths)
-  - Open `~/Library/Application Support/Claude` in Finder
-  - Clean Electron caches (safe, reclaims ~2 GB on host)
-  - Reset Cowork VM (quits Claude, deletes `vm_bundles`, confirmation dialog + completion notification)
-  - Launch Claude
+- **Dropdown details:**
+  - `rootfs.img` (pre-allocated) and `sessiondata.img` (actual workspace fill) sizes
+  - Host disk free / used
+  - Electron cache sizes (`Cache`, `Code Cache`, `local-agent-mode-sessions`, `claude-code`)
+  - Total on-disk footprint of `~/Library/Application Support/Claude`
+  - Claude Desktop running status
+  - VM creation date
+
+The plugin is intentionally **read-only** — it observes, it does not touch anything. For actions like cleaning caches or resetting the VM, run the commands yourself in Terminal (see [Recovery recipes](#recovery-recipes) below).
 
 ## Screenshot
 
 ```
-🟢 Cowork 247.1M/10G      ← in macOS menu bar
+🟢 Cowork 248M/10G      ← in macOS menu bar
 
 ─── Dropdown ───
 Cowork VM Bundle
-  workspace (sessiondata): 247.1M  (2%)
+  workspace (sessiondata): 248.2M  (2%)
   rootfs (pre-allocated):  10.0G
   bundle total:            11.9G
   VM created:              2026-04-17
@@ -36,22 +37,13 @@ Host Disk
   51Gi free of 460Gi (88% used)
 
 App Caches
-  Cache                      1015.9M
+  Cache                      1014.8M
   Code Cache                 164.6M
-  local-agent-mode-sessions  1003.3M
+  local-agent-mode-sessions  1003.1M
   claude-code                194.5M
   TOTAL on disk              14.6G
 
 ✓ Claude Desktop running
-
-Actions
-  Refresh now
-  Copy Cowork-VM disk check prompt (Linux)
-  Copy macOS Terminal disk check (local)
-  Open Claude support folder
-  Clean Electron caches (safe)
-  Reset Cowork VM…
-  Launch Claude
 ```
 
 ## Requirements
@@ -70,11 +62,7 @@ cd claude-cowork-monitor
 ./install.sh
 ```
 
-The installer will:
-
-1. Copy the plugin into `~/Library/Application Support/SwiftBar/Plugins/` (SwiftBar's default)
-2. Make it executable
-3. Tell SwiftBar to refresh
+The installer copies the plugin into `~/Library/Application Support/SwiftBar/Plugins/`, makes it executable, and nudges SwiftBar to refresh.
 
 ### Manual install
 
@@ -83,11 +71,9 @@ cp plugins/claude-cowork.5m.sh "$HOME/Library/Application Support/SwiftBar/Plugi
 chmod +x "$HOME/Library/Application Support/SwiftBar/Plugins/claude-cowork.5m.sh"
 ```
 
-Then open SwiftBar → **Preferences → Plugin Folder** → point it at that folder (if not already).
+Then open SwiftBar → **Preferences → Plugin Folder** and point it at that folder (if it isn't already).
 
-### Custom location
-
-If you keep SwiftBar plugins elsewhere (e.g. `~/swiftbar-plugins`):
+### Custom plugin folder
 
 ```bash
 PLUGIN_DIR="$HOME/swiftbar-plugins" ./install.sh
@@ -110,18 +96,7 @@ The menu bar and threshold colors track `sessiondata.img`. Color thresholds:
 
 ## Caveat: host file size lag
 
-macOS sparse image files don't always TRIM immediately when you delete files inside the VM. Size on disk is **directionally accurate** but can lag actual freed space by a shutdown cycle. For authoritative numbers, use the "Copy VM disk check prompt" action and run `df -h` inside Cowork itself.
-
-## About the two clipboard prompts
-
-There are two "Copy disk check" actions because Claude's shell can run in different contexts and the right diagnostic commands differ:
-
-| Action | Where to paste | Why |
-|---|---|---|
-| **Cowork-VM (Linux)** | An active Cowork workspace chat | Commands run inside the local Linux VM — `find /` is fine, `~/.npm` etc. exist |
-| **macOS Terminal (local)** | Your Mac's Terminal | Uses macOS-safe paths (`~/Library/Caches`, `~/Library/Application Support/Claude`) and scopes `find` to `~` to avoid SIP noise |
-
-If you paste the VM prompt into a regular Claude chat (no Cowork workspace), Claude's shell is a **remote Anthropic sandbox**, not your Mac or your Cowork VM — the output won't reflect your real disk. Use the Terminal prompt instead.
+macOS sparse image files don't always TRIM immediately when you delete files inside the VM. Size on disk is **directionally accurate** but can lag actual freed space by a shutdown cycle. For authoritative numbers, ask Claude inside an active Cowork workspace to run `df -h`.
 
 ## Refresh interval
 
@@ -131,9 +106,9 @@ The `.5m.` in the filename (`claude-cowork.5m.sh`) means "refresh every 5 minute
 - `.30s.sh` — every 30 seconds
 - `.1h.sh` — every hour
 
-## Known paths
+## Paths read
 
-Everything this plugin reads:
+Everything this plugin reads — nothing else, nothing is written:
 
 - `~/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img`
 - `~/Library/Application Support/Claude/vm_bundles/claudevm.bundle/sessiondata.img`
@@ -144,33 +119,60 @@ Everything this plugin reads:
 - `~/Library/Application Support/Claude/claude-code`
 - `/Applications/Claude.app/Contents/Info.plist`
 
-No files outside `~/Library/Application Support/Claude/` are touched, except by user-invoked actions.
+## Recovery recipes
 
-## What the "Reset Cowork VM" action actually does
+When the menu bar goes 🟡 or 🔴, these are the commands to run manually.
 
-Equivalent of running:
+### Ask Cowork what's eating space (from inside an active workspace)
+
+```
+df -h
+du -sh ~/.cache ~/.npm ~/.local ~/.cargo 2>/dev/null | sort -h
+find / -size +100M -type f 2>/dev/null | head -n 20
+find / -type d -name node_modules -prune -print 2>/dev/null | xargs -I {} du -sh {} 2>/dev/null | sort -h | tail -n 10
+```
+
+### Typical cleanup (inside Cowork)
+
+```
+npm cache clean --force
+pip cache purge
+rm -rf ~/.cache/* /tmp/node-compile-cache
+find ~ -type d -name node_modules -prune -exec rm -rf {} +
+df -h
+```
+
+### Clean Electron caches (from Mac Terminal, safe)
 
 ```bash
-osascript -e 'display dialog "Reset Cowork VM?…" buttons {"Cancel","Reset"} default button 1'
+rm -rf ~/Library/Application\ Support/Claude/Cache/*
+rm -rf ~/Library/Application\ Support/Claude/Code\ Cache/*
+rm -rf ~/Library/Application\ Support/Claude/local-agent-mode-sessions/*
+```
+
+Reclaims a couple of GB on the host. No impact on the Cowork VM.
+
+### Full VM reset (last resort)
+
+Commit and push anything inside the VM first — this deletes the VM.
+
+```bash
 osascript -e 'tell application "Claude" to quit'
 sleep 3
 pkill -f 'Claude.app' 2>/dev/null
-rm -rf "$HOME/Library/Application Support/Claude/vm_bundles"
-osascript -e 'display notification "Cowork VM reset complete"…'
+rm -rf ~/Library/Application\ Support/Claude/vm_bundles
+open -a Claude
 ```
 
-On next Claude Desktop launch, Cowork rebuilds a fresh VM. **Any data stored only inside the VM is lost** — commit and push first.
+On next launch, Cowork rebuilds a fresh VM. **Anything stored only inside the VM is lost.**
 
 ## Troubleshooting
 
 **Plugin shows `⚪ Cowork: n/a`**
 The VM bundle doesn't exist yet. Launch Cowork once to create it.
 
-**Menu bar shows 🔴 right after a reset**
-Make sure you ran the latest version of the plugin — an older version keyed off `rootfs.img` which is pre-allocated at 10 GB. The current version uses `sessiondata.img`.
-
 **Cowork is wedged and bash won't start inside the VM**
-This is the exact problem the plugin exists to prevent. Use the "Reset Cowork VM" action — it operates from the host, so it works even when the VM is unresponsive.
+This is the exact problem this plugin exists to warn you about before it happens. If it did happen, use the full VM reset recipe above — it operates from the Mac host, so it works even when the VM is unresponsive.
 
 ## License
 

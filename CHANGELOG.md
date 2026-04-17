@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.0 — 2026-04-17
+
+- **Breaking:** removed all interactive actions from the menu. The plugin is
+  now strictly read-only — no buttons for refresh, copy-to-clipboard, open
+  Finder, clean caches, reset VM, or launch Claude.
+- Removed `prompts/` directory and `~/.claude-cowork-monitor/prompts/` runtime
+  install path.
+- Simplified `install.sh` back to plugin-only install.
+- Rewrote README to emphasize the observe-only design and moved action
+  commands into a "Recovery recipes" section for manual use.
+
 ## v0.1.2 — 2026-04-17
 
 - Move clipboard prompts into plain text files under `prompts/`, installed to
