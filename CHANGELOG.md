@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.1 — 2026-04-17
+
+- Split the single clipboard prompt into two context-aware variants:
+  - **Cowork-VM (Linux)** — commands for inside the local Cowork VM
+  - **macOS Terminal (local)** — macOS-safe paths, scoped `find ~` to avoid SIP noise
+- README: added "About the two clipboard prompts" section explaining when to use each
+
 ## v0.1.0 — 2026-04-17
 
 Initial release.

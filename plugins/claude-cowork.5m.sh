@@ -106,7 +106,9 @@ echo "Actions | size=13"
 
 echo "  Refresh now | refresh=true"
 
-echo "  Copy VM disk check prompt to clipboard | bash=/bin/bash param1=-c param2=\"printf 'Please run and show me the output:\\\\n\\\\ndf -h\\\\ndu -sh ~/.cache ~/.npm ~/.local ~/.cargo 2>/dev/null | sort -h\\\\nfind / -size +100M -type f 2>/dev/null | head -20\\\\nfind / -type d -name node_modules 2>/dev/null | xargs -I {} du -sh {} 2>/dev/null | sort -h | tail -10' | pbcopy && osascript -e 'display notification \\\"Paste into Cowork chat\\\" with title \\\"Copied to clipboard\\\"'\" terminal=false"
+echo "  Copy Cowork-VM disk check prompt (Linux) | bash=/bin/bash param1=-c param2=\"printf 'Run these inside the Cowork VM and show me the output:\\\\n\\\\ndf -h\\\\ndu -sh ~/.cache ~/.npm ~/.local ~/.cargo 2>/dev/null | sort -h\\\\nfind / -size +100M -type f 2>/dev/null | head -20\\\\nfind / -type d -name node_modules 2>/dev/null | xargs -I {} du -sh {} 2>/dev/null | sort -h | tail -10' | pbcopy && osascript -e 'display notification \\\"Paste into an active Cowork workspace\\\" with title \\\"Copied to clipboard\\\"'\" terminal=false"
+
+echo "  Copy macOS Terminal disk check (local) | bash=/bin/bash param1=-c param2=\"printf '# Run in your Mac Terminal:\\\\ndf -h\\\\ndu -sh ~/Library/Caches ~/Library/Application\\\\\\\\ Support/Claude ~/.npm ~/.cargo ~/.cache 2>/dev/null | sort -h\\\\nfind ~ -size +500M -type f 2>/dev/null | head -20\\\\nfind ~ -type d -name node_modules -prune 2>/dev/null | xargs -I {} du -sh {} 2>/dev/null | sort -h | tail -10\\\\n' | pbcopy && osascript -e 'display notification \\\"Paste into Terminal\\\" with title \\\"Copied to clipboard\\\"'\" terminal=false"
 
 echo "  Open Claude support folder | bash=/usr/bin/open param1=\"$CLAUDE_DIR\" terminal=false"
 

@@ -13,7 +13,8 @@ Claude Desktop doesn't currently expose a gauge or early warning. This plugin fi
 - **Menu bar indicator** — color-coded workspace fill (🟢 / 🟡 / 🔴) with live size
 - **Dropdown details** — rootfs vs. sessiondata image sizes, host disk free, Electron cache sizes, app running/stopped status, VM creation date
 - **One-click actions:**
-  - Copy a VM disk-check prompt to clipboard (paste into Cowork to get ground-truth `df -h` from inside the VM)
+  - Copy a **Cowork-VM** disk-check prompt (Linux commands, paste into an active Cowork workspace)
+  - Copy a **macOS Terminal** disk-check prompt (local commands, macOS-safe paths)
   - Open `~/Library/Application Support/Claude` in Finder
   - Clean Electron caches (safe, reclaims ~2 GB on host)
   - Reset Cowork VM (quits Claude, deletes `vm_bundles`, confirmation dialog + completion notification)
@@ -45,7 +46,8 @@ App Caches
 
 Actions
   Refresh now
-  Copy VM disk check prompt to clipboard
+  Copy Cowork-VM disk check prompt (Linux)
+  Copy macOS Terminal disk check (local)
   Open Claude support folder
   Clean Electron caches (safe)
   Reset Cowork VM…
@@ -109,6 +111,17 @@ The menu bar and threshold colors track `sessiondata.img`. Color thresholds:
 ## Caveat: host file size lag
 
 macOS sparse image files don't always TRIM immediately when you delete files inside the VM. Size on disk is **directionally accurate** but can lag actual freed space by a shutdown cycle. For authoritative numbers, use the "Copy VM disk check prompt" action and run `df -h` inside Cowork itself.
+
+## About the two clipboard prompts
+
+There are two "Copy disk check" actions because Claude's shell can run in different contexts and the right diagnostic commands differ:
+
+| Action | Where to paste | Why |
+|---|---|---|
+| **Cowork-VM (Linux)** | An active Cowork workspace chat | Commands run inside the local Linux VM — `find /` is fine, `~/.npm` etc. exist |
+| **macOS Terminal (local)** | Your Mac's Terminal | Uses macOS-safe paths (`~/Library/Caches`, `~/Library/Application Support/Claude`) and scopes `find` to `~` to avoid SIP noise |
+
+If you paste the VM prompt into a regular Claude chat (no Cowork workspace), Claude's shell is a **remote Anthropic sandbox**, not your Mac or your Cowork VM — the output won't reflect your real disk. Use the Terminal prompt instead.
 
 ## Refresh interval
 
